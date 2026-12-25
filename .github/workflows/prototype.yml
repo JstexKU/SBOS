@@ -25,10 +25,11 @@ jobs:
         run: bash -n scripts/build-prototype.sh && bash -n scripts/build-sd-prototype.sh
       - name: Build prototype
         run: bash scripts/build-prototype.sh
-      - name: Assemble SD prototype locally
-        run: bash scripts/build-sd-prototype.sh
-      - if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      - name: Assemble board-specific SD prototype
+        run: SBOS_LOCAL_IMAGE=1 bash scripts/build-sd-prototype.sh
+      - name: Verify image checksum
+        run: cd sd-prototype && sha256sum -c local-image.sha256
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: sbos-prototype-components
           path: |
