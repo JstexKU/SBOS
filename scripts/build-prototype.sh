@@ -31,11 +31,14 @@ export ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu-
 cd "$work/linux-7.4"
 # Experimental minimal profile; retain the known buildable baseline in git history.
 cat "$repo/kernel/sbos.fragment" "$repo/kernel/sbos-minimal.fragment" > "$work/required.config"
+printf '\nCONFIG_SUSPEND=y\n' >> "$work/required.config"
 make KCONFIG_ALLCONFIG="$work/required.config" allnoconfig
 cp .config "$out/kernel.config"
+missing=0
 while IFS= read -r option; do
-  grep -Fxq "$option" .config || { echo "Unresolved kernel requirement: $option"; exit 1; }
+  grep -Fxq "$option" .config || { echo "Unresolved kernel requirement: $option"; missing=1; }
 done < <(grep '^CONFIG_.*=y$' "$work/required.config")
+test "$missing" -eq 0
 make -j"$(nproc)" Image.gz rockchip/rk3566-orangepi-3b-v2.1.dtb
 cp arch/arm64/boot/Image.gz "$out/"
 cp arch/arm64/boot/dts/rockchip/rk3566-orangepi-3b-v2.1.dtb "$out/"
