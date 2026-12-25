@@ -59,7 +59,13 @@ cp "$work/uboot/.config" "$out/uboot.config"
 cp "$work/uboot/simple-bin.map" "$out/uboot-layout.txt"
 printf '%s\n' "$uboot" "$rkbin" > "$out/source-revisions.txt"
 sha256sum "$img" | sed 's@  .*@  sbos-orangepi-3b-sd.img@' > "$out/local-image.sha256"
-# Keep combined firmware image local pending redistribution/license review.
+# Owner-approved board-specific combined image; never distribute standalone blobs.
+mkdir -p "$out/licenses" "$out/sources"
+cp "$work/rkbin/LICENSE.TXT" "$out/licenses/Rockchip-LICENSE.TXT"
+cp "$work/uboot/Licenses/README" "$out/licenses/U-Boot-README"
+cp "$work/uboot/Licenses/gpl-2.0.txt" "$out/licenses/U-Boot-GPL-2.0.txt"
+git -C "$work/uboot" archive --format=tar --prefix=u-boot/ HEAD | gzip -n > "$out/sources/u-boot.tar.gz"
+printf "%s\n" "https://github.com/armbian/rkbin/tree/$rkbin" "$ddr 0c5ae55592c64c04df4742e5815171a023c94d7e" "$bl31 b1cc01b881582d9fde65aaee675cad10821661a8" > "$out/sources/rockchip-inputs.txt"
 if [[ "${SBOS_LOCAL_IMAGE:-0}" == 1 ]]; then
     cp "$img" "$out/"
 fi
