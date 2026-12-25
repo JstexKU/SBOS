@@ -35,11 +35,10 @@ make KCONFIG_ALLCONFIG="$work/required.config" allnoconfig
 cp .config "$out/kernel.config"
 while IFS= read -r option; do
   grep -Fxq "$option" .config || { echo "Unresolved kernel requirement: $option"; exit 1; }
-done < <(grep '^CONFIG_.*=y
+done < <(grep '^CONFIG_.*=y$' "$work/required.config")
 make -j"$(nproc)" Image.gz rockchip/rk3566-orangepi-3b-v2.1.dtb
 cp arch/arm64/boot/Image.gz "$out/"
 cp arch/arm64/boot/dts/rockchip/rk3566-orangepi-3b-v2.1.dtb "$out/"
-cp .config "$out/kernel.config"
 unset ARCH CROSS_COMPILE
 cd "$work/buildroot-2025.02.1"
 make BR2_DEFCONFIG="$repo/buildroot/sbos_defconfig" defconfig
@@ -55,20 +54,5 @@ baseline = 18128944
 print(f"Payload: {size} bytes; baseline: {baseline}; reduction: {(1-size/baseline)*100:.2f}%")
 print(f"Remaining before bootloader and SPI layout: {16777216-size} bytes")
 PY
-sha256sum Image.gz rootfs.cpio.xz *.dtb *.config sizes.txt kernel-signature.txt kernel-source.sha256 buildroot-signature.txt > SHA256SUMS
-echo "Prototype components only; no boot or SPI qualification"
- "$work/required.config")
-make -j"$(nproc)" Image.gz dtbs
-cp arch/arm64/boot/Image.gz "$out/"
-cp arch/arm64/boot/dts/rockchip/rk3566-orangepi-3b-v2.1.dtb "$out/"
-cp .config "$out/kernel.config"
-unset ARCH CROSS_COMPILE
-cd "$work/buildroot-2025.02.1"
-make BR2_DEFCONFIG="$repo/buildroot/sbos_defconfig" defconfig
-make -j"$(nproc)"
-cp output/images/rootfs.cpio.xz "$out/"
-cp .config "$out/buildroot.config"
-cd "$out"
-wc -c Image.gz rootfs.cpio.xz *.dtb | tee sizes.txt
 sha256sum Image.gz rootfs.cpio.xz *.dtb *.config sizes.txt kernel-signature.txt kernel-source.sha256 buildroot-signature.txt > SHA256SUMS
 echo "Prototype components only; no boot or SPI qualification"
