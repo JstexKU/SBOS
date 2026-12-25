@@ -16,13 +16,17 @@ curl -fsSL --retry 3 --proto '=https' --proto-redir '=https' https://cdn.kernel.
 xz -dc "$work/linux.tar.xz" | gpg --batch --status-fd 1 --verify "$work/linux.tar.sign" - > "$out/kernel-signature.txt"
 awk -v fp="$key" '$1=="[GNUPG:]" && $2=="VALIDSIG" && ($3==fp || $NF==fp) {ok=1} END {exit !ok}' "$out/kernel-signature.txt"
 sha256sum "$work/linux.tar.xz" | sed 's@  .*@  linux-7.4.tar.xz@' > "$out/kernel-source.sha256"
-# Buildroot archive hash is supplied explicitly by the caller after upstream verification.
-: "${BUILDROOT_SHA256:?Verified Buildroot archive SHA256 required}"
-[[ "$BUILDROOT_SHA256" =~ ^[0-9a-f]{64}$ ]]
-curl --fail --location --proto '=https' https://buildroot.org/downloads/buildroot-2025.02.1.tar.xz -o "$work/buildroot.tar.xz"
-echo "$BUILDROOT_SHA256  $work/buildroot.tar.xz" | sha256sum -c -
+# Pin upstream Buildroot tag and commit; verify the signed tag.
+git init -q "$work/buildroot-2025.02.1"
+git -C "$work/buildroot-2025.02.1" fetch --depth=1 https://github.com/buildroot/buildroot.git refs/tags/2025.02.1:refs/tags/2025.02.1
+test "$(git -C "$work/buildroot-2025.02.1" rev-parse refs/tags/2025.02.1)" = 9c620fff76afc66eab90ddc3870b9ba0504882ac
+test "$(git -C "$work/buildroot-2025.02.1" rev-parse 'refs/tags/2025.02.1^{commit}')" = 3815d578c5759fa824322ea3d95ad51b55ab888e
+brkey=18C7DF2819C1733D822D599EA500D6EE9CB0E540
+gpg --batch --keyserver hkps://keyserver.ubuntu.com --recv-keys "$brkey"
+git -C "$work/buildroot-2025.02.1" verify-tag --raw 2025.02.1 2> "$out/buildroot-signature.txt"
+awk -v fp="$brkey" '$1=="[GNUPG:]" && $2=="VALIDSIG" && ($3==fp || $NF==fp) {ok=1} END {exit !ok}' "$out/buildroot-signature.txt"
+git -C "$work/buildroot-2025.02.1" checkout --detach 3815d578c5759fa824322ea3d95ad51b55ab888e
 tar -xf "$work/linux.tar.xz" -C "$work"
-tar -xf "$work/buildroot.tar.xz" -C "$work"
 export ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu-
 cd "$work/linux-7.4"
 make defconfig
@@ -43,5 +47,5 @@ cp output/images/rootfs.cpio.xz "$out/"
 cp .config "$out/buildroot.config"
 cd "$out"
 wc -c Image.gz rootfs.cpio.xz *.dtb | tee sizes.txt
-sha256sum Image.gz rootfs.cpio.xz *.dtb *.config sizes.txt kernel-signature.txt kernel-source.sha256 > SHA256SUMS
+sha256sum Image.gz rootfs.cpio.xz *.dtb *.config sizes.txt kernel-signature.txt kernel-source.sha256 buildroot-signature.txt > SHA256SUMS
 echo "Prototype components only; no boot or SPI qualification"
