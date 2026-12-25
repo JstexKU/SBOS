@@ -20,7 +20,7 @@ jobs:
       - name: Dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y gcc-aarch64-linux-gnu binutils-aarch64-linux-gnu build-essential bc bison flex libssl-dev libelf-dev dwarves cpio rsync unzip wget file python3 libncurses-dev gnupg xz-utils curl swig python3-dev python3-setuptools python3-pyelftools device-tree-compiler dosfstools mtools fdisk
+          sudo apt-get install -y gcc-aarch64-linux-gnu binutils-aarch64-linux-gnu build-essential bc bison flex libssl-dev libelf-dev dwarves cpio rsync unzip wget file python3 libncurses-dev gnupg xz-utils curl swig python3-dev python3-setuptools python3-pyelftools device-tree-compiler dosfstools mtools fdisk libgnutls28-dev uuid-dev
       - name: Validate shell syntax
         run: bash -n scripts/build-prototype.sh && bash -n scripts/build-sd-prototype.sh
       - name: Build prototype
