@@ -1,0 +1,29 @@
+name: SBOS Prototype
+on:
+  workflow_dispatch:
+    inputs:
+      buildroot_sha256:
+        description: Independently verified SHA256 of buildroot-2025.02.1.tar.xz
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc-aarch64-linux-gnu binutils-aarch64-linux-gnu build-essential bc bison flex libssl-dev libelf-dev dwarves cpio rsync unzip wget file python3 libncurses-dev
+      - name: Build prototype
+        env:
+          BUILDROOT_SHA256: ${{ inputs.buildroot_sha256 }}
+        run: bash scripts/build-prototype.sh
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: sbos-prototype-components
+          path: prototype/
+          if-no-files-found: error
