@@ -32,16 +32,17 @@ test -s "$boot"
 # Rockchip SD bootloader starts at sector 64; first partition starts at 16 MiB.
 test "$(stat -c %s "$boot")" -le $((16*1024*1024-64*512))
 mkdir -p "$work/fat/extlinux"
-cp "$payload/Image.gz" "$payload/rootfs.cpio.xz" "$payload/rk3566-orangepi-3b-v2.1.dtb" "$work/fat/"
+cp "$payload/rootfs.cpio.xz" "$payload/rk3566-orangepi-3b-v2.1.dtb" "$work/fat/"
+gzip -dc "$payload/Image.gz" > "$work/fat/Image"
 cat > "$work/fat/extlinux/extlinux.conf" <<'CONF'
 DEFAULT sbos
 TIMEOUT 30
 LABEL sbos
     MENU LABEL SBOS experimental recovery
-    LINUX /Image.gz
+    LINUX /Image
     INITRD /rootfs.cpio.xz
     FDT /rk3566-orangepi-3b-v2.1.dtb
-    APPEND console=tty0 console=ttyS2,1500000 rdinit=/sbin/init
+    APPEND console=ttyS2,1500000 console=tty1 rdinit=/sbin/init loglevel=7
 CONF
 truncate -s 48M "$work/boot.fat"
 mkfs.vfat -n SBOSBOOT "$work/boot.fat"
