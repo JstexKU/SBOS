@@ -48,6 +48,12 @@ make BR2_DEFCONFIG="$repo/buildroot/sbos_defconfig" defconfig
 make -j"$(nproc)"
 cp output/images/rootfs.cpio.xz "$out/"
 cp .config "$out/buildroot.config"
+mkdir -p "$out/sources"
+cp "$work/linux.tar.xz" "$out/sources/linux-7.4.tar.xz"
+cp "$work/linux.tar.sign" "$out/sources/linux-7.4.tar.sign"
+make legal-info
+cp -a output/legal-info "$out/sources/buildroot-legal-info"
+git archive --format=tar --prefix=buildroot/ HEAD | gzip -n > "$out/sources/buildroot.tar.gz"
 cd "$out"
 wc -c Image.gz rootfs.cpio.xz *.dtb | tee sizes.txt
 python3 - <<'PY'
