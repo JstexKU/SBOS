@@ -6,9 +6,16 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 out="$repo/prototype"
 mkdir -p "$out"
-# Historical qualification baseline; kernel hash inherited from OpiArch.
-curl --fail --location --proto '=https' https://cdn.kernel.org/pub/linux/kernel/v7.x/linux-7.3.8.tar.xz -o "$work/linux.tar.xz"
-echo "92e118f37ec9971bb20f91144cc5907fac4af7899f60109681ce2462e0e22eec  $work/linux.tar.xz" | sha256sum -c -
+# Authenticate upstream Linux 7.4 using the release signing key qualified in OpiArch CI.
+export GNUPGHOME="$work/gnupg"
+mkdir -m 700 "$GNUPGHOME"
+key=647F28654894E3BD457199BE38DBBDC86092693E
+gpg --batch --keyserver hkps://keyserver.ubuntu.com --recv-keys "$key"
+curl -fsSL --retry 3 --proto '=https' --proto-redir '=https' https://cdn.kernel.org/pub/linux/kernel/v7.x/linux-7.4.tar.xz -o "$work/linux.tar.xz"
+curl -fsSL --retry 3 --proto '=https' --proto-redir '=https' https://cdn.kernel.org/pub/linux/kernel/v7.x/linux-7.4.tar.sign -o "$work/linux.tar.sign"
+xz -dc "$work/linux.tar.xz" | gpg --batch --status-fd 1 --verify "$work/linux.tar.sign" - > "$out/kernel-signature.txt"
+awk -v fp="$key" '$1=="[GNUPG:]" && $2=="VALIDSIG" && ($3==fp || $NF==fp) {ok=1} END {exit !ok}' "$out/kernel-signature.txt"
+sha256sum "$work/linux.tar.xz" | sed 's@  .*@  linux-7.4.tar.xz@' > "$out/kernel-source.sha256"
 # Buildroot archive hash is supplied explicitly by the caller after upstream verification.
 : "${BUILDROOT_SHA256:?Verified Buildroot archive SHA256 required}"
 [[ "$BUILDROOT_SHA256" =~ ^[0-9a-f]{64}$ ]]
@@ -17,7 +24,7 @@ echo "$BUILDROOT_SHA256  $work/buildroot.tar.xz" | sha256sum -c -
 tar -xf "$work/linux.tar.xz" -C "$work"
 tar -xf "$work/buildroot.tar.xz" -C "$work"
 export ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu-
-cd "$work/linux-7.3.8"
+cd "$work/linux-7.4"
 make defconfig
 scripts/kconfig/merge_config.sh -m .config "$repo/kernel/sbos.fragment"
 make olddefconfig
@@ -36,5 +43,5 @@ cp output/images/rootfs.cpio.xz "$out/"
 cp .config "$out/buildroot.config"
 cd "$out"
 wc -c Image.gz rootfs.cpio.xz *.dtb | tee sizes.txt
-sha256sum Image.gz rootfs.cpio.xz *.dtb *.config sizes.txt > SHA256SUMS
+sha256sum Image.gz rootfs.cpio.xz *.dtb *.config sizes.txt kernel-signature.txt kernel-source.sha256 > SHA256SUMS
 echo "Prototype components only; no boot or SPI qualification"
