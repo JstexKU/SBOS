@@ -1,0 +1,3 @@
+# Engineering rules
+
+Keep SBOS independent of OpiArch. Preserve upstream authorship and licenses; original code MIT. Never publish raw SPI backups or standalone restricted firmware. Pin source revisions and verify hashes/signatures where available. Use read-only CI tokens, reviewed action SHAs, no secrets or self-hosted runners for public PRs. Keep English/Russian README and roadmap aligned. Report exact commits, CI results and physical-test gaps. Never flash SPI or write physical storage without explicit approval and verified independent recovery. No claims of boot success based solely on CI. Enforce complete SPI image size and separately verify offsets, erase geometry and reserved regions. Prefer read-only discovery and explicit installation targets.
