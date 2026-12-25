@@ -17,7 +17,7 @@ jobs:
       - name: Dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y gcc-aarch64-linux-gnu binutils-aarch64-linux-gnu build-essential bc bison flex libssl-dev libelf-dev dwarves cpio rsync unzip wget file python3 libncurses-dev
+          sudo apt-get install -y gcc-aarch64-linux-gnu binutils-aarch64-linux-gnu build-essential bc bison flex libssl-dev libelf-dev dwarves cpio rsync unzip wget file python3 libncurses-dev gnupg xz-utils curl
       - name: Build prototype
         env:
           BUILDROOT_SHA256: ${{ inputs.buildroot_sha256 }}
