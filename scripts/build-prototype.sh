@@ -37,7 +37,7 @@ cp .config "$out/kernel.config"
 missing=0
 while IFS= read -r option; do
   grep -Fxq "$option" .config || { echo "Unresolved kernel requirement: $option"; missing=1; }
-done < <(grep '^CONFIG_.*=y$' "$work/required.config")
+done < <(grep -E '^(CONFIG_[A-Za-z0-9_]+=.*|# CONFIG_[A-Za-z0-9_]+ is not set)$' "$work/required.config")
 test "$missing" -eq 0
 make -j"$(nproc)" Image.gz rockchip/rk3566-orangepi-3b-v2.1.dtb
 cp arch/arm64/boot/Image.gz "$out/"

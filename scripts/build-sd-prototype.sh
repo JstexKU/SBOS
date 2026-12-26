@@ -42,7 +42,7 @@ LABEL sbos
     LINUX /Image
     INITRD /rootfs.cpio.xz
     FDT /rk3566-orangepi-3b-v2.1.dtb
-    APPEND console=ttyS2,1500000 console=tty1 rdinit=/sbin/init loglevel=7
+    APPEND earlycon=uart8250,mmio32,0xfe660000 console=ttyS2,1500000n8 console=tty1 rdinit=/sbin/init loglevel=8 ignore_loglevel
 CONF
 truncate -s 48M "$work/boot.fat"
 mkfs.vfat -n SBOSBOOT "$work/boot.fat"
