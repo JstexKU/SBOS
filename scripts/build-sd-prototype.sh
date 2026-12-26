@@ -36,13 +36,43 @@ cp "$payload/rootfs.cpio.xz" "$payload/rk3566-orangepi-3b-v2.1.dtb" "$work/fat/"
 gzip -dc "$payload/Image.gz" > "$work/fat/Image"
 cat > "$work/fat/extlinux/extlinux.conf" <<'CONF'
 DEFAULT sbos
-TIMEOUT 30
+TIMEOUT 50
+MENU TITLE SBOS Development Boot Menu
+
 LABEL sbos
-    MENU LABEL SBOS experimental recovery
+    MENU LABEL SBOS - Normal boot
     LINUX /Image
     INITRD /rootfs.cpio.xz
     FDT /rk3566-orangepi-3b-v2.1.dtb
-    APPEND earlycon=uart8250,mmio32,0xfe660000 console=ttyS2,1500000n8 console=tty1 rdinit=/sbin/init loglevel=8 ignore_loglevel
+    APPEND earlycon=uart8250,mmio32,0xfe660000 console=tty1 console=ttyS2,1500000n8 loglevel=8 rdinit=/sbos-init
+
+LABEL sbos-1080p
+    MENU LABEL SBOS - HDMI 1080p
+    LINUX /Image
+    INITRD /rootfs.cpio.xz
+    FDT /rk3566-orangepi-3b-v2.1.dtb
+    APPEND earlycon=uart8250,mmio32,0xfe660000 console=tty1 console=ttyS2,1500000n8 loglevel=8 rdinit=/sbos-init video=HDMI-A-1:1920x1080@60D
+
+LABEL sbos-720p
+    MENU LABEL SBOS - HDMI 720p
+    LINUX /Image
+    INITRD /rootfs.cpio.xz
+    FDT /rk3566-orangepi-3b-v2.1.dtb
+    APPEND earlycon=uart8250,mmio32,0xfe660000 console=tty1 console=ttyS2,1500000n8 loglevel=8 rdinit=/sbos-init video=HDMI-A-1:1280x720@60D
+
+LABEL sbos-debug
+    MENU LABEL SBOS - UART debug
+    LINUX /Image
+    INITRD /rootfs.cpio.xz
+    FDT /rk3566-orangepi-3b-v2.1.dtb
+    APPEND earlycon=uart8250,mmio32,0xfe660000 console=tty1 console=ttyS2,1500000n8 loglevel=8 rdinit=/sbos-init ignore_loglevel
+
+LABEL sbos-shell
+    MENU LABEL SBOS - Emergency shell
+    LINUX /Image
+    INITRD /rootfs.cpio.xz
+    FDT /rk3566-orangepi-3b-v2.1.dtb
+    APPEND earlycon=uart8250,mmio32,0xfe660000 console=tty1 console=ttyS2,1500000n8 loglevel=8 rdinit=/bin/sh ignore_loglevel
 CONF
 truncate -s 48M "$work/boot.fat"
 mkfs.vfat -n SBOSBOOT "$work/boot.fat"

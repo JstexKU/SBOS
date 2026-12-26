@@ -1,0 +1,22 @@
+#!/bin/sh
+# SPDX-License-Identifier: MIT
+
+export PATH=/sbin:/bin:/usr/sbin:/usr/bin
+
+mkdir -p /dev /proc /sys /run /tmp
+
+mountpoint -q /dev || mount -t devtmpfs devtmpfs /dev || exec /bin/sh
+mountpoint -q /proc || mount -t proc proc /proc || exec /bin/sh
+mountpoint -q /sys || mount -t sysfs sysfs /sys || exec /bin/sh
+mountpoint -q /run || mount -t tmpfs tmpfs /run
+
+exec </dev/console >/dev/console 2>&1
+
+echo "[SBOS] Early userspace initialized"
+echo "[SBOS] Device filesystem ready"
+
+mkdir -p /sys/kernel/debug
+mountpoint -q /sys/kernel/debug || mount -t debugfs debugfs /sys/kernel/debug
+
+echo "[SBOS] Starting system init"
+exec /sbin/init

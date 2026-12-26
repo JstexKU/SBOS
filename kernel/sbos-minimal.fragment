@@ -108,3 +108,24 @@ CONFIG_DEBUG_FS=y
 # CONFIG_CLK_RK3562 is not set
 # CONFIG_CLK_RK3576 is not set
 # CONFIG_CLK_RK3588 is not set
+
+# SBOS test17 storage and display interfaces
+CONFIG_MMC_BLOCK=y
+CONFIG_FB_DEVICE=y
+CONFIG_I2C_CHARDEV=y
+CONFIG_DRM_LOAD_EDID_FIRMWARE=y
+CONFIG_HID_MULTITOUCH=y
+
+# Firmware-managed clocks
+CONFIG_ARM_SCMI_TRANSPORT_SMC=y
+CONFIG_COMMON_CLK_SCMI=y
+
+# Minimal networking infrastructure
+CONFIG_NET=y
+CONFIG_INET=y
+CONFIG_UNIX=y
+CONFIG_PACKET=y
+
+# Firmware loading and shared memory
+CONFIG_FW_LOADER=y
+CONFIG_SHMEM=y

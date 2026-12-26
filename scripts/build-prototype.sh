@@ -44,8 +44,18 @@ cp arch/arm64/boot/Image.gz "$out/"
 cp arch/arm64/boot/dts/rockchip/rk3566-orangepi-3b-v2.1.dtb "$out/"
 unset ARCH CROSS_COMPILE
 cd "$work/buildroot-2025.02.1"
-make BR2_DEFCONFIG="$repo/buildroot/sbos_defconfig" defconfig
+cp "$repo/buildroot/sbos_defconfig" "$work/sbos_defconfig"
+printf '
+BR2_ROOTFS_OVERLAY="%s"
+' "$repo/buildroot/overlay" >> "$work/sbos_defconfig"
+make BR2_DEFCONFIG="$work/sbos_defconfig" defconfig
 make -j"$(nproc)"
+# Validate required SBOS userspace components.
+test -x output/target/sbos-init
+test -x output/target/usr/bin/modetest
+test -x output/target/usr/bin/evtest
+test -x output/target/sbin/init
+
 cp output/images/rootfs.cpio.xz "$out/"
 cp .config "$out/buildroot.config"
 mkdir -p "$out/sources"
