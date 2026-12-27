@@ -3,10 +3,8 @@
 
 #include "sbos.h"
 
-#include <fcntl.h>
 #include <stdio.h>
 #include <string.h>
-#include <unistd.h>
 
 #if defined(__aarch64__)
 
@@ -76,18 +74,41 @@ static bool lpi_disabled(void)
 
 static bool live_board_compatible(void)
 {
-    int fd = open("/sys/firmware/fdt",
-                  O_RDONLY | O_CLOEXEC);
+    static const char expected[] =
+        "xunlong,orangepi-3b-v2.1";
 
-    if (fd < 0)
+    char buffer[4096];
+
+    FILE *file = fopen("/proc/device-tree/compatible", "rb");
+
+    if (!file)
         return false;
 
-    bool valid = sbos_dtb_compatible(
-        fd, "xunlong,orangepi-3b-v2.1");
+    size_t n = fread(buffer, 1, sizeof(buffer), file);
+    bool valid = !ferror(file) && feof(file);
 
-    close(fd);
+    fclose(file);
 
-    return valid;
+    if (!valid || !n || buffer[n - 1] != 0)
+        return false;
+
+    bool matched = false;
+    size_t offset = 0;
+
+    while (offset < n) {
+        size_t len = strnlen(buffer + offset, n - offset);
+
+        if (!len || len == n - offset)
+            return false;
+
+        if (len == sizeof(expected) - 1 &&
+            !memcmp(buffer + offset, expected, len))
+            matched = true;
+
+        offset += len + 1;
+    }
+
+    return matched;
 }
 
 static bool report(const char *name, bool valid)
