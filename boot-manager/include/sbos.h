@@ -159,13 +159,22 @@ bool sbos_hardware_qualified(void);
 int sbos_kexec_test_load(const struct sbos_boot_files *files,
                          const char *cmdline);
 
+enum sbos_boot_mode {
+    SBOS_BOOT_DRY_RUN,
+    SBOS_BOOT_TEST_LOAD,
+    SBOS_BOOT_EXECUTE
+};
+
+int sbos_kexec_execute(void);
+
 int sbos_prepare_boot(int rootfd,
                       const char *config_path,
                       const char *label,
-                      bool test_load);
+                      enum sbos_boot_mode mode);
 
-int sbos_test_load_device(const char *device,
+int sbos_boot_device(const char *device,
                           const char *config_path,
-                          const char *label);
+                          const char *label,
+                     enum sbos_boot_mode mode);
 
 #endif

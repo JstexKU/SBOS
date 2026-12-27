@@ -114,7 +114,7 @@ fail:
 int sbos_prepare_boot(int rootfd,
                       const char *config_path,
                       const char *label,
-                      bool test_load)
+                      enum sbos_boot_mode mode)
 {
     struct sbos_config *config = calloc(1, sizeof(*config));
 
@@ -208,15 +208,29 @@ int sbos_prepare_boot(int rootfd,
 
     printf("Hardware qualification: %s\n",
            qualified ? "PASS" : "NOT QUALIFIED");
-    if (test_load) {
+    if (mode != SBOS_BOOT_DRY_RUN) {
         if (!trusted || !qualified) {
             fprintf(stderr,
                     "Test load blocked: qualification failed\n");
             result = -1;
         } else {
             puts("DTB policy: inherit current ARM64 DTB");
-            result = sbos_kexec_test_load(
-                &files, entry->cmdline);
+            if (mode == SBOS_BOOT_TEST_LOAD) {
+                result = sbos_kexec_test_load(
+                    &files, entry->cmdline);
+            } else if (mode == SBOS_BOOT_EXECUTE) {
+                if (!sbos_hardware_qualified()) {
+                    result = -1;
+                } else {
+                    result = sbos_kexec_load(
+                        &files, entry->cmdline);
+
+                    if (result)
+                        perror("kexec_file_load");
+                    else
+                        puts("Native kexec_file_load: PASS");
+                }
+            }
         }
     } else {
         puts("Execution: BLOCKED");
@@ -237,5 +251,5 @@ int sbos_preflight(int rootfd,
                    const char *label)
 {
     return sbos_prepare_boot(rootfd, config_path,
-                             label, false);
+                             label, SBOS_BOOT_DRY_RUN);
 }

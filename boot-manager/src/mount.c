@@ -16,7 +16,7 @@ static int mount_device(const char *device,
                         struct sbos_registry *registry,
                         const char *config_path,
                         const char *label,
-                        bool test_load)
+                        enum sbos_boot_mode mode)
 {
     struct sbos_filesystem fs;
     struct stat st;
@@ -86,7 +86,7 @@ static int mount_device(const char *device,
             result = -1;
         } else {
             result = sbos_prepare_boot(rootfd, config_path,
-                                       label, test_load);
+                                       label, mode);
             close(rootfd);
         }
     } else if (registry &&
@@ -99,13 +99,22 @@ static int mount_device(const char *device,
         result = sbos_collect(directory, device, &fs, registry);
     }
 
+    bool cleanup_failed = false;
+
     if (umount(directory)) {
         perror("Unmount");
-        return -1;
+        cleanup_failed = true;
+    } else if (rmdir(directory)) {
+        perror("Remove temporary directory");
+        cleanup_failed = true;
     }
 
-    if (rmdir(directory)) {
-        perror("Remove temporary directory");
+    if (cleanup_failed) {
+        if (!result && mode == SBOS_BOOT_EXECUTE) {
+            if (sbos_kexec_unload())
+                perror("WARNING: kexec unload");
+        }
+
         return -1;
     }
 
@@ -122,21 +131,22 @@ int sbos_discover_device(const char *device)
 int sbos_collect_device(const char *device,
                         struct sbos_registry *registry)
 {
-    return mount_device(device, registry, NULL, NULL, false);
+    return mount_device(device, registry, NULL, NULL, SBOS_BOOT_DRY_RUN);
 }
 
 int sbos_preflight_device(const char *device,
                           const char *config_path,
                           const char *label)
 {
-    return mount_device(device, NULL, config_path, label, false);
+    return mount_device(device, NULL, config_path, label, SBOS_BOOT_DRY_RUN);
 }
 
 
-int sbos_test_load_device(const char *device,
-                          const char *config_path,
-                          const char *label)
+int sbos_boot_device(const char *device,
+                     const char *config_path,
+                     const char *label,
+                     enum sbos_boot_mode mode)
 {
     return mount_device(device, NULL, config_path,
-                        label, true);
+                        label, mode);
 }

@@ -6,6 +6,7 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <linux/kexec.h>
+#include <linux/reboot.h>
 #include <string.h>
 #include <stdio.h>
 #include <sys/syscall.h>
@@ -144,4 +145,50 @@ int sbos_kexec_test_load(const struct sbos_boot_files *files,
     puts("No kernel executed");
 
     return loaded && unloaded ? 0 : -1;
+}
+
+
+int sbos_kexec_execute(void)
+{
+#if defined(__aarch64__) && defined(SYS_reboot)
+    FILE *status = fopen("/sys/kernel/kexec_loaded", "r");
+    bool loaded = false;
+
+    if (status) {
+        loaded = fgetc(status) == 49;
+        fclose(status);
+    }
+
+    if (!loaded) {
+        fputs("Cannot verify loaded kernel", stderr);
+        fputc(10, stderr);
+        goto fail;
+    }
+
+    puts("Loaded state verification: PASS");
+    puts("Boot filesystem released");
+    puts("Synchronizing filesystems");
+    fflush(NULL);
+    sync();
+
+    puts("Executing native kexec");
+    fflush(NULL);
+
+    syscall(SYS_reboot,
+            LINUX_REBOOT_MAGIC1,
+            LINUX_REBOOT_MAGIC2,
+            LINUX_REBOOT_CMD_KEXEC,
+            NULL);
+
+    perror("Native kexec execute");
+
+fail:
+    if (sbos_kexec_unload())
+        perror("WARNING: kexec unload");
+
+    return -1;
+#else
+    errno = ENOTSUP;
+    return -1;
+#endif
 }

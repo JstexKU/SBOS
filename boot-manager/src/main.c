@@ -9,17 +9,19 @@
 #include <string.h>
 #include <sys/file.h>
 
-static int test_load_device(const char *device,
-                            const char *config_path,
-                            const char *label)
+static int boot_device(const char *device,
+                       const char *config_path,
+                       const char *label,
+                       enum sbos_boot_mode mode)
 {
 #if !defined(__aarch64__)
     (void)device;
     (void)config_path;
     (void)label;
+    (void)mode;
 
     fprintf(stderr,
-            "Test load requires AArch64 SBOS\n");
+            "Boot operation requires AArch64 SBOS\n");
 
     return EXIT_FAILURE;
 #else
@@ -43,8 +45,11 @@ static int test_load_device(const char *device,
         return EXIT_FAILURE;
     }
 
-    int result = sbos_test_load_device(
-        device, config_path, label);
+    int result = sbos_boot_device(
+        device, config_path, label, mode);
+
+    if (!result && mode == SBOS_BOOT_EXECUTE)
+        result = sbos_kexec_execute();
 
     close(lock);
 
@@ -70,8 +75,17 @@ int main(int argc, char **argv)
         !strcmp(argv[1], "boot") &&
         !strcmp(argv[2], "--test-load") &&
         !strcmp(argv[3], "--inherit-dtb"))
-        return test_load_device(
-            argv[4], argv[5], argv[6]);
+        return boot_device(
+            argv[4], argv[5], argv[6],
+            SBOS_BOOT_TEST_LOAD);
+
+    if (argc == 7 &&
+        !strcmp(argv[1], "boot") &&
+        !strcmp(argv[2], "--execute") &&
+        !strcmp(argv[3], "--inherit-dtb"))
+        return boot_device(
+            argv[4], argv[5], argv[6],
+            SBOS_BOOT_EXECUTE);
 
     if (dry_run)
         return sbos_preflight_device(
@@ -185,6 +199,9 @@ int main(int argc, char **argv)
                 "       %s boot --dry-run <device> <config> <label>\n"
                 "       %s boot --test-load --inherit-dtb <device> <config> <label>\n",
                 argv[0], argv[0], argv[0], argv[0]);
+        fprintf(stderr,
+                "       %s boot --execute --inherit-dtb <device> <config> <label>\n",
+                argv[0]);
         return EXIT_FAILURE;
     }
 

@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: MIT
 
+import platform
 import subprocess
 import tempfile
 import unittest
@@ -62,6 +63,42 @@ class BootTests(unittest.TestCase):
     def test_not_qualified(self):
         result = self.inspect("linux")
         self.assertIn("Qualified:    no", result.stdout)
+
+    def test_execute_requires_dtb_policy(self):
+        result = subprocess.run(
+            [str(BIN), "boot", "--execute",
+             str(self.root), "extlinux/extlinux.conf", "linux"],
+            capture_output=True,
+            text=True
+        )
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("Usage:", result.stderr)
+
+    def test_execute_rejects_unknown_dtb_policy(self):
+        result = subprocess.run(
+            [str(BIN), "boot", "--execute", "--external-dtb",
+             str(self.root), "extlinux/extlinux.conf", "linux"],
+            capture_output=True,
+            text=True
+        )
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("Usage:", result.stderr)
+
+    @unittest.skipUnless(
+        platform.machine() == "x86_64", "x86_64 host required"
+    )
+    def test_execute_rejects_x86_64(self):
+        result = subprocess.run(
+            [str(BIN), "boot", "--execute", "--inherit-dtb",
+             str(self.root), "extlinux/extlinux.conf", "linux"],
+            capture_output=True,
+            text=True
+        )
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn(
+            "Boot operation requires AArch64 SBOS",
+            result.stderr
+        )
 
     def test_execution_disabled(self):
         result = subprocess.run(
