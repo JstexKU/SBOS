@@ -32,10 +32,17 @@
  	ret = devm_request_threaded_irq(dev, irq, NULL,
  					rockchip_pcie_rc_sys_irq_thread,
  					IRQF_ONESHOT, "pcie-sys-rc", rockchip);
-@@ -999,6 +1010,42 @@
+@@ -999,6 +1010,49 @@
  	{},
  };
  
++static unsigned int sbos_handoff_version = 1;
++
++module_param_named(sbos_handoff_version,
++                   sbos_handoff_version, uint, 0444);
++MODULE_PARM_DESC(sbos_handoff_version,
++                 "SBOS PCIe kexec handoff ABI version");
++
 +static void rockchip_pcie_shutdown(struct platform_device *pdev)
 +{
 +	struct rockchip_pcie *rockchip = platform_get_drvdata(pdev);
@@ -75,7 +82,7 @@
  static struct platform_driver rockchip_pcie_driver = {
  	.driver = {
  		.name	= "rockchip-dw-pcie",
-@@ -1006,5 +1053,6 @@
+@@ -1006,5 +1060,6 @@
  		.suppress_bind_attrs = true,
  	},
  	.probe = rockchip_pcie_probe,

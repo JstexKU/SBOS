@@ -2,6 +2,7 @@ config BR2_PACKAGE_SBOS_MANAGER
     bool "SBOS Boot Manager"
     select BR2_PACKAGE_UTIL_LINUX
     select BR2_PACKAGE_UTIL_LINUX_LIBBLKID
+    select BR2_PACKAGE_DTC
     help
       Native boot configuration and storage discovery
       manager for SBOS.

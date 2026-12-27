@@ -4,6 +4,7 @@
 #include "sbos.h"
 
 #include <fcntl.h>
+#include <stdio.h>
 #include <linux/openat2.h>
 #include <sys/stat.h>
 #include <sys/syscall.h>
@@ -23,7 +24,7 @@ int sbos_open_file(int rootfd, const char *path)
         return -1;
 
     struct open_how how = {
-        .flags = O_RDONLY | O_CLOEXEC | O_NONBLOCK,
+        .flags = O_PATH | O_CLOEXEC,
         .resolve = RESOLVE_BENEATH |
                    RESOLVE_NO_SYMLINKS |
                    RESOLVE_NO_MAGICLINKS |
@@ -42,7 +43,22 @@ int sbos_open_file(int rootfd, const char *path)
         return -1;
     }
 
-    return fd;
+    char fdpath[64];
+
+    int n = snprintf(fdpath, sizeof(fdpath),
+                     "/proc/self/fd/%d", fd);
+
+    if (n < 0 || (size_t)n >= sizeof(fdpath)) {
+        close(fd);
+        return -1;
+    }
+
+    int readfd = open(fdpath,
+                      O_RDONLY | O_CLOEXEC | O_NONBLOCK);
+
+    close(fd);
+
+    return readfd;
 }
 
 bool sbos_validate_file(int rootfd, const char *path)

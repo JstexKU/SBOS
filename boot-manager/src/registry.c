@@ -9,7 +9,10 @@
 #include <stdlib.h>
 #include <sys/stat.h>
 
-int sbos_discover(const char *root)
+int sbos_collect(const char *root,
+                 const char *device,
+                 const struct sbos_filesystem *fs,
+                 struct sbos_registry *registry)
 {
     static const char *locations[] = {
         "extlinux/extlinux.conf",
@@ -20,6 +23,7 @@ int sbos_discover(const char *root)
     struct stat st;
     size_t found = 0;
     size_t entries = 0;
+    int status = 0;
 
     if (stat(root, &st) || !S_ISDIR(st.st_mode)) {
         fprintf(stderr, "Invalid discovery directory\n");
@@ -85,9 +89,18 @@ int sbos_discover(const char *root)
             printf("    Initrd: %s\n", e->initrd);
             printf("    DTB:    %s\n", e->dtb);
 
+            bool present = sbos_validate_entry(rootfd, e);
+
             printf("    Files:  %s\n",
-                   sbos_validate_entry(rootfd, e) ?
-                   "present" : "missing or unsupported");
+                   present ? "present" : "missing or unsupported");
+
+            if (registry &&
+                sbos_registry_add(registry, device, locations[i],
+                                  fs, e, present)) {
+                fprintf(stderr, "Cannot register boot entry\n");
+                status = -1;
+                goto cleanup;
+            }
 
         }
 
@@ -97,7 +110,13 @@ int sbos_discover(const char *root)
     printf("Configurations: %zu\n", found);
     printf("Boot entries: %zu\n", entries);
 
+cleanup:
     close(rootfd);
     free(config);
-    return 0;
+    return status;
+}
+
+int sbos_discover(const char *root)
+{
+    return sbos_collect(root, root, NULL, NULL);
 }

@@ -3,6 +3,7 @@
 #define SBOS_H
 
 #include <stdbool.h>
+#include <stdint.h>
 #include <stddef.h>
 
 #define SBOS_MAX_ENTRIES 64
@@ -58,5 +59,113 @@ bool sbos_validate_entry(int rootfd,
 int sbos_discover_device(const char *device);
 
 int sbos_discover_all(void);
+
+#define SBOS_MAX_REGISTRY_ENTRIES 256
+
+struct sbos_boot_record {
+    char device[SBOS_MAX_PATH];
+    char config_path[SBOS_MAX_PATH];
+    struct sbos_filesystem fs;
+    struct sbos_entry entry;
+    bool files_present;
+    bool bootable;
+};
+
+struct sbos_registry {
+    struct sbos_boot_record *records;
+    size_t count;
+    size_t capacity;
+};
+
+void sbos_registry_free(struct sbos_registry *registry);
+
+int sbos_registry_add(struct sbos_registry *registry,
+                      const char *device,
+                      const char *config_path,
+                      const struct sbos_filesystem *fs,
+                      const struct sbos_entry *entry,
+                      bool files_present);
+
+void sbos_registry_print(const struct sbos_registry *registry);
+
+int sbos_collect(const char *root,
+                 const char *device,
+                 const struct sbos_filesystem *fs,
+                 struct sbos_registry *registry);
+
+int sbos_collect_device(const char *device,
+                        struct sbos_registry *registry);
+
+
+int sbos_collect_all(struct sbos_registry *registry);
+
+int sbos_inspect(const struct sbos_registry *registry,
+                 const char *config_path,
+                 const char *label,
+                 bool dry_run);
+
+bool sbos_check_arm64_image(int fd);
+
+bool sbos_check_dtb(int fd);
+
+bool sbos_dtb_compatible(int fd, const char *compatible);
+
+struct sbos_boot_files {
+    int kernel_fd;
+    int initrd_fd;
+    int dtb_fd;
+};
+
+void sbos_boot_files_close(struct sbos_boot_files *files);
+
+int sbos_boot_files_open(int rootfd,
+                         const struct sbos_entry *entry,
+                         struct sbos_boot_files *files);
+
+int sbos_preflight(int rootfd,
+                   const char *config_path,
+                   const char *label);
+
+int sbos_preflight_device(const char *device,
+                          const char *config_path,
+                          const char *label);
+
+int sbos_snapshot_file(int source, uint64_t limit);
+
+int sbos_sha256_fd(int fd, char digest[65]);
+
+struct sbos_digests {
+    char kernel[65];
+    char initrd[65];
+    char dtb[65];
+    char cmdline[65];
+};
+
+bool sbos_digests_match(const struct sbos_digests *actual,
+                        const struct sbos_digests *trusted);
+
+int sbos_digest_cmdline(const char *cmdline, char digest[65]);
+
+bool sbos_profile_match(int rootfd,
+                        const struct sbos_digests *actual);
+
+int sbos_kexec_load(const struct sbos_boot_files *files,
+                    const char *cmdline);
+
+int sbos_kexec_unload(void);
+
+bool sbos_hardware_qualified(void);
+
+int sbos_kexec_test_load(const struct sbos_boot_files *files,
+                         const char *cmdline);
+
+int sbos_prepare_boot(int rootfd,
+                      const char *config_path,
+                      const char *label,
+                      bool test_load);
+
+int sbos_test_load_device(const char *device,
+                          const char *config_path,
+                          const char *label);
 
 #endif

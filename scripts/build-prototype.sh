@@ -70,6 +70,7 @@ test -x output/target/usr/bin/fdtget
 test -x output/target/usr/bin/fdtput
 test -x output/target/usr/bin/fdtdump
 
+test -x output/target/usr/bin/sha256sum
 test -x output/target/usr/bin/sbosctl
 file output/target/usr/bin/sbosctl
 readelf -h output/target/usr/bin/sbosctl | grep -q AArch64

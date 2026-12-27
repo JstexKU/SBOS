@@ -9,7 +9,8 @@
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
-#include <sys/wait.h>
+#include <sys/stat.h>
+#include <sys/sysmacros.h>
 
 static int read_attribute(const char *device,
                           const char *attribute,
@@ -134,11 +135,52 @@ next:
     return 0;
 }
 
-int sbos_discover_all(void)
+static bool device_in_use(const char *device)
+{
+    struct stat st;
+
+    if (stat(device, &st) || !S_ISBLK(st.st_mode))
+        return true;
+
+    FILE *file = fopen("/proc/self/mountinfo", "r");
+
+    if (!file)
+        return true;
+
+    char *line = NULL;
+    size_t capacity = 0;
+    bool used = false;
+
+    while (getline(&line, &capacity, file) >= 0) {
+        unsigned int maj, min;
+
+        if (sscanf(line, "%*u %*u %u:%u", &maj, &min) != 2) {
+            used = true;
+            break;
+        }
+
+        if (maj == major(st.st_rdev) &&
+            min == minor(st.st_rdev)) {
+            used = true;
+            break;
+        }
+    }
+
+    if (ferror(file))
+        used = true;
+
+    free(line);
+    fclose(file);
+
+    return used;
+}
+
+int sbos_collect_all(struct sbos_registry *registry)
 {
     struct dirent **devices = NULL;
     int count;
     unsigned int scanned = 0;
+    unsigned int skipped = 0;
     unsigned int failed = 0;
 
     count = scandir("/sys/class/block", &devices,
@@ -184,6 +226,33 @@ int sbos_discover_all(void)
         printf("Candidate: %s (%s)\n", device, fs.type);
         ++scanned;
 
+        if (!registry)
+            goto next;
+
+        if (!strcmp(fs.label, "SBOSBOOT")) {
+            printf("Skipping SBOS partition: %s\n", device);
+            ++skipped;
+            goto next;
+        }
+
+        if (!strcmp(fs.type, "btrfs")) {
+            printf("Skipping Btrfs in automatic mode: %s\n",
+                   device);
+            ++skipped;
+            goto next;
+        }
+
+        if (device_in_use(device)) {
+            printf("Skipping mounted or unavailable device: %s\n",
+                   device);
+            ++skipped;
+            goto next;
+        }
+
+        if (sbos_collect_device(device, registry))
+            ++failed;
+
+
 next:
         free(devices[i]);
     }
@@ -193,5 +262,13 @@ next:
     printf("\nCandidate partitions: %u\n", scanned);
     printf("Failed: %u\n", failed);
 
-    return 0;
+    if (registry)
+        printf("Skipped: %u\n", skipped);
+
+    return failed ? -1 : 0;
+}
+
+int sbos_discover_all(void)
+{
+    return sbos_collect_all(NULL);
 }

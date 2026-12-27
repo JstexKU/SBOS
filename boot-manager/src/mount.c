@@ -4,6 +4,7 @@
 #include "sbos.h"
 
 #include <sched.h>
+#include <fcntl.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -11,7 +12,11 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
-int sbos_discover_device(const char *device)
+static int mount_device(const char *device,
+                        struct sbos_registry *registry,
+                        const char *config_path,
+                        const char *label,
+                        bool test_load)
 {
     struct sbos_filesystem fs;
     struct stat st;
@@ -67,7 +72,32 @@ int sbos_discover_device(const char *device)
         return -1;
     }
 
-    result = sbos_discover(directory);
+    char marker[SBOS_MAX_PATH];
+
+    int n = snprintf(marker, sizeof(marker),
+                     "%s/SBOSBOOT.ID", directory);
+
+    if (config_path && label) {
+        int rootfd = open(directory,
+                          O_RDONLY | O_DIRECTORY | O_CLOEXEC);
+
+        if (rootfd < 0) {
+            perror("Open mounted filesystem");
+            result = -1;
+        } else {
+            result = sbos_prepare_boot(rootfd, config_path,
+                                       label, test_load);
+            close(rootfd);
+        }
+    } else if (registry &&
+        (!strcmp(fs.label, "SBOSBOOT") ||
+         (n > 0 && (size_t)n < sizeof(marker) &&
+          !lstat(marker, &st)))) {
+        printf("Skipping SBOS boot partition: %s\n", device);
+        result = 0;
+    } else {
+        result = sbos_collect(directory, device, &fs, registry);
+    }
 
     if (umount(directory)) {
         perror("Unmount");
@@ -80,4 +110,33 @@ int sbos_discover_device(const char *device)
     }
 
     return result;
+}
+
+
+int sbos_discover_device(const char *device)
+{
+    return sbos_collect_device(device, NULL);
+}
+
+
+int sbos_collect_device(const char *device,
+                        struct sbos_registry *registry)
+{
+    return mount_device(device, registry, NULL, NULL, false);
+}
+
+int sbos_preflight_device(const char *device,
+                          const char *config_path,
+                          const char *label)
+{
+    return mount_device(device, NULL, config_path, label, false);
+}
+
+
+int sbos_test_load_device(const char *device,
+                          const char *config_path,
+                          const char *label)
+{
+    return mount_device(device, NULL, config_path,
+                        label, true);
 }
