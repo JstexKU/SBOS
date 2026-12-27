@@ -58,7 +58,7 @@ cp "$repo/buildroot/sbos_defconfig" "$work/sbos_defconfig"
 printf '
 BR2_ROOTFS_OVERLAY="%s"
 ' "$repo/buildroot/overlay" >> "$work/sbos_defconfig"
-make BR2_DEFCONFIG="$work/sbos_defconfig" defconfig
+make BR2_EXTERNAL="$repo/buildroot/external" BR2_DEFCONFIG="$work/sbos_defconfig" defconfig
 make -j"$(nproc)"
 # Validate required SBOS userspace components.
 test -x output/target/sbos-init
@@ -70,9 +70,21 @@ test -x output/target/usr/bin/fdtget
 test -x output/target/usr/bin/fdtput
 test -x output/target/usr/bin/fdtdump
 
+test -x output/target/usr/bin/sbosctl
+file output/target/usr/bin/sbosctl
+readelf -h output/target/usr/bin/sbosctl | grep -q AArch64
+grep -qx "BR2_PACKAGE_SBOS_MANAGER=y" .config
+grep -qx "BR2_PACKAGE_UTIL_LINUX_LIBBLKID=y" .config
 cp output/images/rootfs.cpio.xz "$out/"
 cp .config "$out/buildroot.config"
 mkdir -p "$out/sources"
+
+# Preserve native SBOS Boot Manager sources.
+tar --exclude=boot-manager/build \
+    --exclude=__pycache__ \
+    -C "$repo" -czf "$out/sources/sbos-manager.tar.gz" \
+    boot-manager buildroot/external buildroot/sbos_defconfig
+
 
 # Preserve SBOS kernel patches and configuration fragments.
 mkdir -p "$out/sources/sbos-kernel"

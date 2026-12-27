@@ -20,3 +20,6 @@ BR2_PACKAGE_I2C_TOOLS=y
 # SBOS Device Tree diagnostics
 BR2_PACKAGE_DTC=y
 BR2_PACKAGE_DTC_PROGRAMS=y
+
+# SBOS native boot manager
+BR2_PACKAGE_SBOS_MANAGER=y
