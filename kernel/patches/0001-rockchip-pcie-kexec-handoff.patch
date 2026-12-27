@@ -1,0 +1,84 @@
+--- a/drivers/pci/controller/dwc/pcie-dw-rockchip.c
++++ b/drivers/pci/controller/dwc/pcie-dw-rockchip.c
+@@ -14,6 +14,7 @@
+ #include <linux/hw_bitfield.h>
+ #include <linux/irqchip/chained_irq.h>
+ #include <linux/irqdomain.h>
++#include <linux/kexec.h>
+ #include <linux/mfd/syscon.h>
+ #include <linux/module.h>
+ #include <linux/of.h>
+@@ -645,6 +646,9 @@
+ 
+ 	if (reg & PCIE_LINK_REQ_RST_NOT_INT) {
+ 		dev_dbg(dev, "hot reset or link-down reset\n");
++		if (kexec_in_progress || !pp->bridge || !pp->bridge->bus)
++			return IRQ_HANDLED;
++
+ 		for_each_pci_bridge(port, pp->bridge->bus) {
+ 			if (pci_pcie_type(port) == PCI_EXP_TYPE_ROOT_PORT)
+ 				pci_host_handle_link_down(port);
+@@ -713,6 +717,13 @@
+ 	if (irq < 0)
+ 		return irq;
+ 
++	val = FIELD_PREP_WM16(PCIE_LINK_REQ_RST_NOT_INT, 1);
++	rockchip_pcie_writel_apb(rockchip, val,
++				 PCIE_CLIENT_INTR_MASK_MISC);
++	rockchip_pcie_writel_apb(rockchip, PCIE_LINK_REQ_RST_NOT_INT,
++				 PCIE_CLIENT_INTR_STATUS_MISC);
++	rockchip_pcie_readl_apb(rockchip, PCIE_CLIENT_INTR_STATUS_MISC);
++
+ 	ret = devm_request_threaded_irq(dev, irq, NULL,
+ 					rockchip_pcie_rc_sys_irq_thread,
+ 					IRQF_ONESHOT, "pcie-sys-rc", rockchip);
+@@ -999,6 +1010,42 @@
+ 	{},
+ };
+ 
++static void rockchip_pcie_shutdown(struct platform_device *pdev)
++{
++	struct rockchip_pcie *rockchip = platform_get_drvdata(pdev);
++	struct device *dev = &pdev->dev;
++	u32 val;
++
++	if (!kexec_in_progress || !rockchip)
++		return;
++
++	if (rockchip->data->mode != DW_PCIE_RC_TYPE)
++		return;
++
++	dev_info(dev, "SBOS: preparing PCIe for kexec handoff\n");
++
++	val = FIELD_PREP_WM16(PCIE_LINK_REQ_RST_NOT_INT, 1);
++	rockchip_pcie_writel_apb(rockchip, val,
++				 PCIE_CLIENT_INTR_MASK_MISC);
++
++	val = FIELD_PREP_WM16(PCIE_INTR_MASK, PCIE_INTR_MASK);
++	rockchip_pcie_writel_apb(rockchip, val,
++				 PCIE_CLIENT_INTR_MASK_LEGACY);
++
++	readl(rockchip->apb_base + PCIE_CLIENT_INTR_MASK_MISC);
++	readl(rockchip->apb_base + PCIE_CLIENT_INTR_MASK_LEGACY);
++
++	rockchip_pcie_disable_ltssm(rockchip);
++
++	val = rockchip_pcie_readl_apb(rockchip,
++				     PCIE_CLIENT_INTR_STATUS_MISC);
++	rockchip_pcie_writel_apb(rockchip, val,
++				 PCIE_CLIENT_INTR_STATUS_MISC);
++	readl(rockchip->apb_base + PCIE_CLIENT_INTR_STATUS_MISC);
++
++	dev_info(dev, "SBOS: PCIe handoff preparation complete\n");
++}
++
+ static struct platform_driver rockchip_pcie_driver = {
+ 	.driver = {
+ 		.name	= "rockchip-dw-pcie",
+@@ -1006,5 +1053,6 @@
+ 		.suppress_bind_attrs = true,
+ 	},
+ 	.probe = rockchip_pcie_probe,
++	.shutdown = rockchip_pcie_shutdown,
+ };
+ builtin_platform_driver(rockchip_pcie_driver);

@@ -6,9 +6,15 @@ on:
       - '.github/workflows/prototype.yml'
       - 'scripts/build-prototype.sh'
       - 'scripts/build-sd-prototype.sh'
+      - 'scripts/package-artifacts.sh'
       - 'kernel/**'
-      - 'buildroot/sbos_defconfig'
+      - 'buildroot/**'
   workflow_dispatch:
+    inputs:
+      build_sd_image:
+        description: Build complete SD image with U-Boot
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -22,17 +28,48 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y gcc-aarch64-linux-gnu binutils-aarch64-linux-gnu build-essential bc bison flex libssl-dev libelf-dev dwarves cpio rsync unzip wget file python3 libncurses-dev gnupg xz-utils curl swig python3-dev python3-setuptools python3-pyelftools device-tree-compiler dosfstools mtools fdisk libgnutls28-dev uuid-dev
       - name: Validate shell syntax
-        run: bash -n scripts/build-prototype.sh && bash -n scripts/build-sd-prototype.sh
+        run: bash -n scripts/build-prototype.sh && bash -n scripts/build-sd-prototype.sh && bash -n scripts/package-artifacts.sh
       - name: Build prototype
         run: bash scripts/build-prototype.sh
       - name: Assemble board-specific SD prototype
+        if: github.event_name != 'workflow_dispatch' || inputs.build_sd_image
         run: SBOS_LOCAL_IMAGE=1 bash scripts/build-sd-prototype.sh
       - name: Verify image checksum
+        if: github.event_name != 'workflow_dispatch' || inputs.build_sd_image
         run: cd sd-prototype && sha256sum -c local-image.sha256
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      - name: Package independent artifacts
+        env:
+          SBOS_PACKAGE_SD: ${{ (github.event_name != 'workflow_dispatch' || inputs.build_sd_image) && '1' || '0' }}
+        run: bash scripts/package-artifacts.sh
+      - name: Upload kernel
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: sbos-prototype-components
-          path: |
-            prototype/
-            sd-prototype/
+          name: sbos-kernel
+          path: artifacts/sbos-kernel/
+          if-no-files-found: error
+      - name: Upload rootfs
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: sbos-rootfs
+          path: artifacts/sbos-rootfs/
+          if-no-files-found: error
+      - name: Upload boot-components
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: sbos-boot-components
+          path: artifacts/sbos-boot-components/
+          if-no-files-found: error
+      - name: Upload SD image
+        if: github.event_name != 'workflow_dispatch' || inputs.build_sd_image
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: sbos-sd-image
+          path: artifacts/sbos-sd-image/
+          if-no-files-found: error
+      - name: Upload sources
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: sbos-sources
+          path: artifacts/sbos-sources/
+          include-hidden-files: true
           if-no-files-found: error

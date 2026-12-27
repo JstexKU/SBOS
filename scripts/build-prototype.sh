@@ -29,6 +29,16 @@ git -C "$work/buildroot-2025.02.1" checkout --detach 3815d578c5759fa824322ea3d95
 tar -xf "$work/linux.tar.xz" -C "$work"
 export ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu-
 cd "$work/linux-7.4"
+
+# Apply SBOS patches to authenticated upstream kernel sources.
+shopt -s nullglob
+patches=("$repo"/kernel/patches/*.patch)
+for kernel_patch in "${patches[@]}"; do
+  echo "Applying SBOS kernel patch: $(basename "$kernel_patch")"
+  patch --batch --forward --fuzz=0 -p1 < "$kernel_patch"
+done
+shopt -u nullglob
+
 # Experimental minimal profile; retain the known buildable baseline in git history.
 cat "$repo/kernel/sbos.fragment" "$repo/kernel/sbos-minimal.fragment" > "$work/required.config"
 printf '\nCONFIG_SUSPEND=y\n' >> "$work/required.config"
@@ -55,10 +65,24 @@ test -x output/target/sbos-init
 test -x output/target/usr/bin/modetest
 test -x output/target/usr/bin/evtest
 test -x output/target/sbin/init
+test -x output/target/usr/bin/dtc
+test -x output/target/usr/bin/fdtget
+test -x output/target/usr/bin/fdtput
+test -x output/target/usr/bin/fdtdump
 
 cp output/images/rootfs.cpio.xz "$out/"
 cp .config "$out/buildroot.config"
 mkdir -p "$out/sources"
+
+# Preserve SBOS kernel patches and configuration fragments.
+mkdir -p "$out/sources/sbos-kernel"
+cp -a "$repo/kernel/." "$out/sources/sbos-kernel/"
+(
+  cd "$out/sources/sbos-kernel"
+  find . -type f ! -name SHA256SUMS -print0 |
+    sort -z |
+    xargs -0 sha256sum > SHA256SUMS
+)
 cp "$work/linux.tar.xz" "$out/sources/linux-7.4.tar.xz"
 cp "$work/linux.tar.sign" "$out/sources/linux-7.4.tar.sign"
 make legal-info

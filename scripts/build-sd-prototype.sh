@@ -44,35 +44,35 @@ LABEL sbos
     LINUX /Image
     INITRD /rootfs.cpio.xz
     FDT /rk3566-orangepi-3b-v2.1.dtb
-    APPEND earlycon=uart8250,mmio32,0xfe660000 console=tty1 console=ttyS2,1500000n8 loglevel=8 rdinit=/sbos-init
+    APPEND earlycon=uart8250,mmio32,0xfe660000 console=tty1 console=ttyS2,1500000n8 loglevel=8 irqchip.gicv3_nolpi=1 rdinit=/sbos-init
 
 LABEL sbos-1080p
     MENU LABEL SBOS - HDMI 1080p
     LINUX /Image
     INITRD /rootfs.cpio.xz
     FDT /rk3566-orangepi-3b-v2.1.dtb
-    APPEND earlycon=uart8250,mmio32,0xfe660000 console=tty1 console=ttyS2,1500000n8 loglevel=8 rdinit=/sbos-init video=HDMI-A-1:1920x1080@60D
+    APPEND earlycon=uart8250,mmio32,0xfe660000 console=tty1 console=ttyS2,1500000n8 loglevel=8 irqchip.gicv3_nolpi=1 rdinit=/sbos-init video=HDMI-A-1:1920x1080@60D
 
 LABEL sbos-720p
     MENU LABEL SBOS - HDMI 720p
     LINUX /Image
     INITRD /rootfs.cpio.xz
     FDT /rk3566-orangepi-3b-v2.1.dtb
-    APPEND earlycon=uart8250,mmio32,0xfe660000 console=tty1 console=ttyS2,1500000n8 loglevel=8 rdinit=/sbos-init video=HDMI-A-1:1280x720@60D
+    APPEND earlycon=uart8250,mmio32,0xfe660000 console=tty1 console=ttyS2,1500000n8 loglevel=8 irqchip.gicv3_nolpi=1 rdinit=/sbos-init video=HDMI-A-1:1280x720@60D
 
 LABEL sbos-debug
     MENU LABEL SBOS - UART debug
     LINUX /Image
     INITRD /rootfs.cpio.xz
     FDT /rk3566-orangepi-3b-v2.1.dtb
-    APPEND earlycon=uart8250,mmio32,0xfe660000 console=tty1 console=ttyS2,1500000n8 loglevel=8 rdinit=/sbos-init ignore_loglevel
+    APPEND earlycon=uart8250,mmio32,0xfe660000 console=tty1 console=ttyS2,1500000n8 loglevel=8 irqchip.gicv3_nolpi=1 rdinit=/sbos-init ignore_loglevel
 
 LABEL sbos-shell
     MENU LABEL SBOS - Emergency shell
     LINUX /Image
     INITRD /rootfs.cpio.xz
     FDT /rk3566-orangepi-3b-v2.1.dtb
-    APPEND earlycon=uart8250,mmio32,0xfe660000 console=tty1 console=ttyS2,1500000n8 loglevel=8 rdinit=/bin/sh ignore_loglevel
+    APPEND earlycon=uart8250,mmio32,0xfe660000 console=tty1 console=ttyS2,1500000n8 loglevel=8 irqchip.gicv3_nolpi=1 rdinit=/bin/sh ignore_loglevel
 CONF
 truncate -s 48M "$work/boot.fat"
 mkfs.vfat -n SBOSBOOT "$work/boot.fat"
