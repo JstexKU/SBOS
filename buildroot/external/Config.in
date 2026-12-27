@@ -1,1 +1,3 @@
 source "$BR2_EXTERNAL_SBOS_PATH/package/sbos-manager/Config.in"
+source "$BR2_EXTERNAL_SBOS_PATH/package/sbos-lvgl/Config.in"
+source "$BR2_EXTERNAL_SBOS_PATH/package/sbos-ui/Config.in"

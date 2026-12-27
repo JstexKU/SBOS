@@ -19,4 +19,11 @@ $(INSTALL) -D -m 0755 $(@D)/build/sbosctl \
 $(TARGET_DIR)/usr/bin/sbosctl
 endef
 
+SBOS_MANAGER_INSTALL_STAGING = YES
+
+define SBOS_MANAGER_INSTALL_STAGING_CMDS
+	$(INSTALL) -D -m 0644 $(@D)/build/libsbos.a $(STAGING_DIR)/usr/lib/libsbos.a
+	$(INSTALL) -D -m 0644 $(@D)/include/sbos.h $(STAGING_DIR)/usr/include/sbos/sbos.h
+endef
+
 $(eval $(generic-package))

@@ -72,6 +72,11 @@ test -x output/target/usr/bin/fdtdump
 
 test -x output/target/usr/bin/sha256sum
 test -x output/target/usr/bin/sbosctl
+test -x output/target/usr/bin/sbos-ui
+file output/target/usr/bin/sbos-ui
+readelf -h output/target/usr/bin/sbos-ui | grep -q AArch64
+grep -qx "BR2_PACKAGE_SBOS_UI=y" .config
+grep -qx "BR2_PACKAGE_SBOS_LVGL=y" .config
 file output/target/usr/bin/sbosctl
 readelf -h output/target/usr/bin/sbosctl | grep -q AArch64
 grep -qx "BR2_PACKAGE_SBOS_MANAGER=y" .config
@@ -81,10 +86,10 @@ cp .config "$out/buildroot.config"
 mkdir -p "$out/sources"
 
 # Preserve native SBOS Boot Manager sources.
-tar --exclude=boot-manager/build \
+tar --exclude=boot-manager/build --exclude=boot-ui/build \
     --exclude=__pycache__ \
     -C "$repo" -czf "$out/sources/sbos-manager.tar.gz" \
-    boot-manager buildroot/external buildroot/sbos_defconfig
+    boot-manager boot-ui buildroot/external buildroot/sbos_defconfig
 
 
 # Preserve SBOS kernel patches and configuration fragments.

@@ -9,6 +9,8 @@ on:
       - 'scripts/package-artifacts.sh'
       - 'kernel/**'
       - 'buildroot/**'
+      - 'boot-manager/**'
+      - 'boot-ui/**'
   workflow_dispatch:
     inputs:
       build_sd_image:

@@ -15,9 +15,21 @@ HEADERS = include/sbos.h
 
 all: $(TARGET)
 
-$(TARGET): $(SOURCES) $(HEADERS)
+AR ?= ar
+
+LIBRARY = build/libsbos.a
+CORE_SOURCES = $(filter-out src/main.c,$(SOURCES))
+CORE_OBJECTS = $(patsubst src/%.c,build/%.o,$(CORE_SOURCES))
+
+$(TARGET): build/main.o $(LIBRARY)
+	$(CC) $(CFLAGS) $(LDFLAGS) -o $@ $^ $(LDLIBS)
+
+$(LIBRARY): $(CORE_OBJECTS)
+	$(AR) rcs $@ $^
+
+build/%.o: src/%.c $(HEADERS)
 	mkdir -p build
-	$(CC) $(CPPFLAGS) $(CFLAGS) $(SOURCES) $(LDFLAGS) -o $@ $(LDLIBS)
+	$(CC) $(CPPFLAGS) $(CFLAGS) -c $< -o $@
 
 clean:
 	rm -rf build
